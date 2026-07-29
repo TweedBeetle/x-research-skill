@@ -169,6 +169,27 @@ Create and publish X Articles (long-form, rich-text posts) via the API. Launched
 
 This makes the **Article + summary-thread hybrid** (write the Article, post a summarized thread as the distribution engine, link the Article at the end) automatable end to end. See the x-posting skill. Draft creation incl. headers/lists/links is live-verified; the publish step and how link entities RENDER in a published article are not yet (no delete endpoint exists, so a test publish would sit on the profile permanently — verify on the first real Article).
 
+### Register what you publish (last step of every post/thread/article) <!-- added: 2026-07-29, WSS S9 -->
+
+Replies to a post are inbound messages arriving on an outbound artifact — nothing watches for
+them unless the artifact is in the engagement registry. Registering is part of publishing, the
+same way thread-watch registers a thread at send time:
+
+```bash
+uv run --no-project ~/memex/scripts/engagement_watch.py add \
+  --project <slug> --surface x --external-id <tweet-id> \
+  --url "https://x.com/<handle>/status/<tweet-id>" --published-at <ISO 8601> \
+  [--topic <topic> --format <post|thread|article> --objective <what it was for>]
+```
+
+For a thread, register the **first** tweet (the one the thread hangs off) — that is the artifact
+people quote and reply into; `thread-post` prints every tweet's URL as it lands, so the first
+line is the one you want. `published_at` drives the T+24h/72h/7d/30d metric checkpoints, so use
+the real publish instant.
+
+The nightly ledger-vs-registry diff catches artifacts published without this step, so a missed
+hook costs latency rather than the post going unwatched forever. Do it anyway.
+
 ### Like / Unlike
 
 ```bash
