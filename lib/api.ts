@@ -321,6 +321,28 @@ async function apiGet(url: string): Promise<RawResponse> {
 
   if (!res.ok) {
     const body = await res.text();
+    // Verified 2026-08-19: this account's tier rejects `start_time` on recent search
+    // with a bare 401 (not a 403/400), which reads as dead credentials. It is not --
+    // the same query without --since returns 200. Say so, so nobody re-diagnoses it
+    // as an auth failure and rotates working tokens.
+    // Verified 2026-08-31: the same bare 401 fires for a query that uses PARENTHESES
+    // (operator grouping) -- `(a b) OR c` -> 401 while `a b OR c` -> 200 on the same
+    // credentials seconds apart. Both are tier rejections wearing an auth error's status.
+    // This is almost certainly the "search returns 401 while tweet reads work" mystery
+    // recorded 2026-03-31; nothing was wrong with the keys then either.
+    const query = decodeURIComponent((url.match(/[?&]query=([^&]*)/)?.[1] ?? ""));
+    const tierShape =
+      url.includes("start_time=") ? "start_time (--since)" :
+      /[()]/.test(query) ? "parentheses / operator grouping in the query" :
+      null;
+    if (res.status === 401 && tierShape) {
+      throw new Error(
+        `X API 401 on a request using ${tierShape}. This is an ACCESS-TIER ` +
+        `limit, not bad credentials: the same query without it succeeds on these keys. ` +
+        `Drop the grouping (run one search per OR branch) or drop --since. ` +
+        `Original body: ${body.slice(0, 120)}`
+      );
+    }
     throw new Error(`X API ${res.status}: ${body.slice(0, 200)}`);
   }
 

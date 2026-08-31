@@ -1,5 +1,10 @@
 # Changelog
 
+## v2.5.1 (2026-08-31)
+
+### Fixed
+- **Search 401 on parenthesised queries diagnosed as a tier rejection, not auth.** `(a b) OR c` → bare 401; `a b OR c` → 200 on the same keys seconds apart. `apiGet` now names the offending shape (`start_time` or operator grouping) in the error and tells the caller to split the query, instead of printing a raw 401 that reads as dead tokens. Closes the 2026-03-31 "search 401, may need key regeneration" note — the keys were never the problem.
+
 ## v2.5.0 (2026-07-16)
 
 ### Mid-2026 X API freshen-up (verified against live docs)

@@ -1,23 +1,15 @@
 ---
 name: x-api
 description: >
-  Programmatic X/Twitter interaction via API. Search, post, reply, quote-tweet, delete,
-  thread-post, publish long-form Articles, like, repost, follow, upload media (image + video),
-  bookmarks, DMs, monitor accounts, and research topics.
-  Use when: (1) user says "x research", "search x", "search twitter", "post to x",
-  "tweet", "reply on x", "check x for", "x search", "/x-api",
-  (2) user wants to post tweets, threads, or replies programmatically (with optional images),
-  (3) user is doing research where recent X discourse provides useful context,
-  (4) user wants to monitor accounts or find conversations to engage with,
-  (5) user wants to like, repost, follow, bookmark, or otherwise engage on X,
-  (6) user wants to send or read direct messages,
-  (7) user wants to upload images for tweets.
-  Supports read (search, profile, thread, bookmarks, dms), write (post, reply, quote, delete,
-  thread-post, upload, dm), and engagement (like, unlike, repost, unrepost, follow, unfollow,
-  bookmark, unbookmark) via OAuth 1.0a.
-  Pay-per-use API ($0.015/post, $0.20/post-with-URL — 13x, $0.005/read; Apr 2026 pricing).
-  Note: search supports both recent (7 days) and full-archive (all time) via --archive flag.
-  Note: bookmarks work on OAuth 1.0a (verified 2026-07-10); only DMs are gated — raise the dev app to include Direct Messages + regenerate the access token (not PKCE).
+  Programmatic X/Twitter interaction via API: search (recent AND full-archive, so historical X
+  questions are in scope), post, reply, quote-tweet, delete, thread-post, long-form Articles,
+  like, repost, follow, bookmarks, DMs, media upload (image + video), account monitoring, topic
+  research. Use when: (1) user says "x research", "search x", "search twitter", "post to x",
+  "tweet", "reply on x", "check x for", "x search", "/x-api", (2) wants to post tweets, threads
+  or replies programmatically (with optional images), (3) is researching where recent X
+  discourse gives useful context, (4) wants to monitor accounts or find conversations to engage
+  with, (5) wants to like, repost, follow or bookmark, (6) wants to send or read direct
+  messages, (7) wants to upload images for tweets. Pay-per-use API.
 ---
 
 # X Research
@@ -55,6 +47,20 @@ bun run x.ts search "<query>" [options]
 - `--archive` -- full-archive search (all time, back to March 2006). Same credits, max 500 results/page, 1024-char query limit.
 - `--no-replies` -- exclude replies
 - `--save` -- save results to `~/.claude/drafts/x-research-{slug}-{date}.md`
+
+⚠️ **A bare `401 Unauthorized` from SEARCH is this account's TIER rejecting a query feature, NOT
+dead credentials** (verified 2026-08-19 for `--since`, re-verified + widened 2026-08-31). Two
+shapes are known to trip it, each proven by the same query succeeding seconds later without the
+feature on the same keys: (1) `start_time` (`--since`); (2) **parentheses / operator grouping in
+the query** (`SwarmWorld OR (Buehler agents stigmergy)` → 401; `SwarmWorld OR stigmergy` → 200,
+100 results; `agents "without talking" MIT` → 200, so quoted phrases and plain `OR` are fine).
+`apiGet` detects both and says so in the error. Fix = narrow the query or run one search per OR
+branch; never rotate keys on this signal. Single-tweet, profile and thread reads are unaffected.
+The 2026-03-31 "search returns 401 while tweet reads work, may need key regeneration" note was
+this same behaviour misread as auth; the keys have not changed since 2026-02-17. Related:
+`--archive` returns `403 Unsupported Authentication` because full-archive search requires OAuth
+2.0 App-Only and the stored **bearer token is dead** — expected and deliberate (`apiGet` uses
+OAuth 1.0a for all reads); restoring `--archive` needs a fresh bearer from the X developer portal.
 - `--json` -- raw JSON output
 - `--markdown` -- markdown output for research docs
 
@@ -292,7 +298,7 @@ bun run x.ts cache clear    # Clear all cached results
 | `X_ACCESS_TOKEN` | `~/keys/X_ACCESS_TOKEN.txt` | Console -> Apps -> OAuth 1.0 Keys -> Access Token |
 | `X_ACCESS_TOKEN_SECRET` | `~/keys/X_ACCESS_TOKEN_SECRET.txt` | Console -> Apps -> OAuth 1.0 Keys -> Access Token Secret |
 
-**Known issue (Mar 31, 2026):** Search endpoint returns 401 while single tweet reads and profile reads work fine. May need key regeneration or be a platform-side regression. Single tweet/thread/profile commands unaffected. <!-- added: 2026-03-31 -->
+**Search 401s (first seen Mar 31, 2026) are tier rejections of a query feature, not auth** — resolved 2026-08-31, see the search-options note near the top (`start_time` and parenthesised grouping both 401; plain `OR` and quoted phrases are fine). No key regeneration was ever needed. <!-- added: 2026-03-31, resolved: 2026-08-31 -->
 
 **402 CreditsDepleted → use the browser path** <!-- added: 2026-05-23 -->: When the pay-per-use project runs out of credits, EVERY call (reads AND writes) returns `402 {"title":"CreditsDepleted"}` — it's project-level, not per-account, so there's no API workaround but a top-up. To post anyway (as the user's real signed-in account), use the `x-browser-post` skill: Claude-in-Chrome drives the live Chrome for text + Post, and a CDP `DOM.setFileInputFiles` script handles video/image attach (CIC's own file_upload is blocked on x.com). Verified 2026-05-23.
 
@@ -300,7 +306,7 @@ bun run x.ts cache clear    # Clear all cached results
 
 **UPDATE — verified live 2026-07-10 (after a $5 top-up)** <!-- added: 2026-07-10 -->: `tweet 20` → 200 (credits live, the 402 is cleared). **`bookmarks` → 200, returned real bookmarks on plain OAuth 1.0a** — the old PKCE requirement is relaxed on pay-per-use, so there is **no bookmarks gap and no PKCE module needed**. `dms` → still **403 oauth1-permissions** — the ONLY remaining gap, and it too needs **no PKCE**: raise `mac-mcp-app` to "Read, Write, and Direct Messages" in console.x.com → **regenerate the OAuth 1.0a access token** (an unregenerated token keeps the old scope). Net verified state: everything works on OAuth 1.0a except DMs, which need a console permission bump, not new auth code. (Probe cost ~$0.02.)
 
-**X MCP (api.x.com/mcp · xdevplatform/xmcp) — borrow, don't replace** <!-- added: 2026-06-30 -->: X shipped an official MCP server — 200+ X API endpoints as MCP tools (incl. writes: `createPosts`, likes, reposts, bookmarks, articles; excludes streaming/webhooks), OAuth 2.0 PKCE with auto-refresh via the `xurl` bridge, `X_API_TOOL_ALLOWLIST` to load a subset. It rides the **same** pay-per-use credit pool + dev app + rate limits as this CLI, so it does NOT fix the 402 and is an interface swap, not a cost/capability leap. Keep this CLI as the daily driver — on-demand (zero standing MCP-memory cost) + per-call `$` instrumentation, which the MCP hides. The auth win once claimed here — "PKCE unlocks bookmarks/DMs" — has largely **evaporated** (verified 2026-07-10: bookmarks work on plain OAuth 1.0a, and DMs need only an app-permission bump, not PKCE), so there's no compelling auth reason to adopt the MCP either. If ever adopting `xmcp`, add it on-demand and `X_API_TOOL_ALLOWLIST`-scoped, not always-on. Does NOT overlap with `/grok` (Grok-native search, no credits), `x-browser-post` (real-account browser writes, the 402 fallback), scrape-creators / Bright Data `web_data_x_*` (no-X-auth scraping), or `x-posting` (writing craft) — keep all of those.
+**X MCP (api.x.com/mcp · xdevplatform/xmcp) — borrow, don't replace** <!-- added: 2026-06-30 -->: X shipped an official MCP server — 200+ X API endpoints as MCP tools (incl. writes: `createPosts`, likes, reposts, bookmarks, articles; excludes streaming/webhooks), OAuth 2.0 PKCE with auto-refresh via the `xurl` bridge, `X_API_TOOL_ALLOWLIST` to load a subset. It rides the **same** pay-per-use credit pool + dev app + rate limits as this CLI, so it does NOT fix the 402 and is an interface swap, not a cost/capability leap. Keep this CLI as the daily driver — on-demand (zero standing MCP-memory cost) + per-call `$` instrumentation, which the MCP hides. The auth win once claimed here — "PKCE unlocks bookmarks/DMs" — has largely **evaporated** (verified 2026-07-10: bookmarks work on plain OAuth 1.0a, and DMs need only an app-permission bump, not PKCE), so there's no compelling auth reason to adopt the MCP either. If ever adopting `xmcp`, add it on-demand and `X_API_TOOL_ALLOWLIST`-scoped, not always-on. Does NOT overlap with `/grok` (Grok-native search, no credits), `x-browser-post` (real-account browser writes, the 402 fallback), Bright Data `web_data_x_*` / treg (no-X-auth scraping; ScrapeCreators direct defunded 2026-08-12), or `x-posting` (writing craft) — keep all of those.
 
 <!-- last-verified: 2026-03-04 -->
 **Console**: https://console.x.com/accounts (NOT the old developer.x.com portal)
