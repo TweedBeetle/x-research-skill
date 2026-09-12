@@ -18,6 +18,15 @@ General-purpose agentic research over X/Twitter. Decompose any research question
 
 For X API details (endpoints, operators, response format): read `references/x-api.md`.
 
+⚠️ **Reading X defaults to Apify, not this API** <!-- added: 2026-09-12, Christo-approved -->. This
+API is pay-per-use under a monthly spend cap, and once the cap is hit every read returns
+`403 spend-cap-reached` until the month rolls over. For search, replies and profile reads use the
+Apify actor `apidojo/tweet-scraper` (`searchTerms`, `conversationIds`, `twitterHandles`, `sort`,
+`maxItems`; ~$0.40 per 1,000 tweets, seconds per run) via the Apify MCP `call-actor` then
+`get-dataset-items`. One post by URL: Bright Data `web_data_x_posts`. Keep this skill for
+POSTING and account actions, and for reads only when the cap has room. Comparison and the
+routes that failed: `~/.claude/docs/web-access-arsenal.md` → "Reading X".
+
 ## CLI Tool
 
 All commands run from this skill directory:
