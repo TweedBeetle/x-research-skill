@@ -25,6 +25,8 @@ cd .claude/skills
 git clone https://github.com/rohunvora/x-research-skill.git x-research
 ```
 
+> **Pin what you review.** Read the cloned content before the skill is loaded by a session, then stay on that commit (`git -C <dir> checkout <reviewed-sha>`) and review the diff before any later `git pull`.
+
 ### OpenClaw
 ```bash
 # From your workspace
@@ -32,6 +34,8 @@ mkdir -p skills
 cd skills
 git clone https://github.com/rohunvora/x-research-skill.git x-research
 ```
+
+> **Pin what you review.** Read the cloned content before the skill is loaded by a session, then stay on that commit (`git -C <dir> checkout <reviewed-sha>`) and review the diff before any later `git pull`.
 
 ## Setup
 
