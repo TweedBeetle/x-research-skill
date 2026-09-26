@@ -109,6 +109,8 @@ Fetches full conversation thread by root tweet ID.
 bun run x.ts tweet <tweet_id> [--json]
 ```
 
+⚠️ **`tweet` returns the 280-char `text` and no media URLs** <!-- added: 2026-09-07 -->: a long post (note tweet) comes back cut mid-sentence, and `urls` carries only `/photo/N` page links, not image files. For the full text and the image files, hit the unauthenticated syndication endpoint: `curl -A 'Mozilla/5.0' 'https://cdn.syndication.twimg.com/tweet-result?id=<id>&token=a'` → JSON with `mediaDetails[].media_url_https` (append `?name=orig` for full size), no API cost. It does NOT return the long text either (measured: `note_tweet` came back as an id only, `text` still cut), so a note tweet's full text needs the `thread` view, a browser read, or the v2 API with `tweet.fields=note_tweet` (untested here).
+
 ### Post
 
 ```bash
@@ -259,6 +261,8 @@ bun run x.ts bookmark <tweet_id_or_url>        # Bookmark a tweet
 bun run x.ts unbookmark <tweet_id_or_url>      # Remove a bookmark
 ```
 
+**Reading Christo's bookmarks (to discuss them) goes through the browser, not this API** <!-- added: 2026-09-26, Christo: "i want agents to sometime be able to see all the stuff i bookmarked" -->: a copy lives at `~/memex/3_Resources/X Bookmarks/bookmarks.md` (readable) and `bookmarks.jsonl` (structured: full text incl. long posts, article titles, quoted post, links, media). Refresh it first with `uv run ~/.claude/scripts/x-bookmarks-sync.py` (incremental; `--full` rescans and flags removed ones). It reads x.com/i/bookmarks (now under History → Bookmarks) in the Chrome-CDP `Default` profile where @TweedBeetle is signed in, captures X's own `Bookmarks` GraphQL responses, costs nothing, and does not touch the spend cap. First full pull 2026-09-26: 193 posts, Jul 2022 → Sep 2026, stable across two full runs. It briefly foregrounds a Chrome window when it opens.
+
 **Auth note:** Bookmarks may require OAuth 2.0 PKCE instead of OAuth 1.0a. If you get a 403, this endpoint needs PKCE (not yet implemented). The skill tries OAuth 1.0a first since pay-per-use (Feb 2026) may have relaxed the old restriction.
 
 ### Direct Messages
@@ -392,6 +396,10 @@ Resources shared:
 ### 6. Save
 
 Use `--save` flag or save manually to `~/.claude/drafts/x-research-{topic-slug}-{YYYY-MM-DD}.md`.
+
+⚠️ **A saved report is a point-in-time artifact — when later evidence overturns a claim in it, don't silently rewrite it** <!-- added: 2026-09-11 -->. The date in the filename is part of its meaning: a reader arriving later cannot tell a claim that was falsified from one that still holds once the file is quietly corrected. Leave the overturned claim legible as overturned and record the new evidence alongside it. The reasoning and the exception boundary (this is the deliberate carve-out from "git holds history") live in `~/.claude/docs/hard-won-principles.md` → "A dated finding must carry its own expiry".
+
+⚠️ **A launch-day score quoted from X or the press is usually a superseded instrument.** Evaluators re-baseline their indices; the viral number is the old one, and the current value appears only on the evaluator's own model page — for Artificial Analysis, `artificialanalysis.ai/models/<slug>` names the index version and its components inline. Check the live page before repeating any benchmark figure as current.
 
 ## Refinement Heuristics
 
