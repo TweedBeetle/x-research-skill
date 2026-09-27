@@ -9,7 +9,9 @@ description: >
   or replies programmatically (with optional images), (3) is researching where recent X
   discourse gives useful context, (4) wants to monitor accounts or find conversations to engage
   with, (5) wants to like, repost, follow or bookmark, (6) wants to send or read direct
-  messages, (7) wants to upload images for tweets. Pay-per-use API.
+  messages, (7) wants to upload images for tweets, (8) wants to read, search or discuss
+  Christo's OWN bookmarks or liked posts ("my X bookmarks", "stuff I liked on X") — that goes
+  through a free browser copy in the memex, not the API (see Bookmarks). Pay-per-use API.
 ---
 
 # X Research
@@ -262,6 +264,8 @@ bun run x.ts unbookmark <tweet_id_or_url>      # Remove a bookmark
 ```
 
 **Reading Christo's bookmarks (to discuss them) goes through the browser, not this API** <!-- added: 2026-09-26, Christo: "i want agents to sometime be able to see all the stuff i bookmarked" -->: a copy lives at `~/memex/3_Resources/X Bookmarks/bookmarks.md` (readable) and `bookmarks.jsonl` (structured: full text incl. long posts, article titles, quoted post, links, media). Refresh it first with `uv run ~/.claude/scripts/x-bookmarks-sync.py` (incremental; `--full` rescans and flags removed ones). It reads x.com/i/bookmarks (now under History → Bookmarks) in the Chrome-CDP `Default` profile where @TweedBeetle is signed in, captures X's own `Bookmarks` GraphQL responses, costs nothing, and does not touch the spend cap. First full pull 2026-09-26: 193 posts, Jul 2022 → Sep 2026, stable across two full runs. It briefly foregrounds a Chrome window when it opens.
+
+**Liked posts work the same way**: `uv run ~/.claude/scripts/x-bookmarks-sync.py --kind likes` reads x.com/TweedBeetle/likes (X keeps likes private, so only this logged-in route sees them) into `~/memex/3_Resources/X Likes/likes.md` + `likes.jsonl`. First pull 2026-09-27: 1,700 posts, liked from ~Jul 7 2026 to date, ending where scrolling stopped loading more. Whether 1,700 is X's cap on the likes tab or the true end is untested, so an older like may simply not be reachable this way. When a search of either copy comes up empty, say which copy and date range was searched: on 2026-09-27 a post Christo remembered as a bookmark turned out to be a like.
 
 **Auth note:** Bookmarks may require OAuth 2.0 PKCE instead of OAuth 1.0a. If you get a 403, this endpoint needs PKCE (not yet implemented). The skill tries OAuth 1.0a first since pay-per-use (Feb 2026) may have relaxed the old restriction.
 
