@@ -31,6 +31,7 @@
  *   follow <username>           Follow a user
  *   unfollow <username>         Unfollow a user
  *   upload <filepath>           Upload media, print media_id
+ *   post <text> --media <img> --alt <text> | --alt-file <path>   alt text for the image (POST /2/media/metadata)
  *   bookmarks [--limit N]       List bookmarks (alias: bm)
  *   bookmark <tweet_id>         Bookmark a tweet
  *   unbookmark <tweet_id>       Remove a bookmark
@@ -454,6 +455,12 @@ async function cmdWatchlist() {
 
 async function cmdPost() {
   const mediaPath = getOpt("media");
+  const altFile = getOpt("alt-file");
+  const altText = altFile ? readFileSync(altFile, "utf-8").trim() : getOpt("alt");
+  if (altText && !mediaPath) {
+    console.error("--alt / --alt-file needs --media");
+    process.exit(1);
+  }
   const text = args.slice(1).join(" ");
   if (!text) {
     console.error("Usage: x.ts post <text> [--media <filepath>]");
@@ -474,6 +481,10 @@ async function cmdPost() {
     const upload = await api.uploadMedia(mediaPath);
     mediaIds = [upload.media_id_string];
     console.error(`Uploaded: ${upload.media_id_string} (${(upload.size / 1024).toFixed(0)}KB ${upload.media_type})`);
+    if (altText) {
+      await api.setMediaAltText(upload.media_id_string, altText);
+      console.error(`Alt text set (${altText.length} chars)`);
+    }
   }
 
   const result = await api.createTweet(text, { mediaIds });

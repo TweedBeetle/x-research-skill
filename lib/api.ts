@@ -1037,6 +1037,24 @@ export async function uploadMedia(filePath: string): Promise<MediaUploadResult> 
   return { media_id_string: mediaId, media_type: mimeType, size: fileData.length };
 }
 
+/**
+ * Attach alt text to an uploaded image (POST /2/media/metadata, body {id, metadata: {alt_text: {text}}},
+ * text up to 1,000 chars; docs.x.com/x-api/media/create-media-metadata, read 2026-10-10). Call after the
+ * upload and before the post. Added 2026-10-10.
+ */
+export async function setMediaAltText(mediaId: string, text: string): Promise<any> {
+  if (!text) throw new Error("alt text is empty");
+  if (text.length > 1000) throw new Error(`alt text is ${text.length} chars (max 1,000)`);
+  return postMediaJson(`${BASE}/media/metadata`, { id: mediaId, metadata: { alt_text: { text } } }, "media/metadata");
+}
+
+/** A post with its attached media's alt text, for reading a send back. Added 2026-10-10. */
+export async function getTweetMedia(tweetId: string): Promise<any> {
+  return apiGetOAuth(
+    `${BASE}/tweets/${tweetId}?tweet.fields=created_at,author_id,text&expansions=attachments.media_keys,author_id&media.fields=alt_text,type,url,width,height&user.fields=username`
+  );
+}
+
 async function uploadMediaSimple(fileData: Buffer, mimeType: string, category: string): Promise<string> {
   const form = new FormData();
   form.append("media", new Blob([new Uint8Array(fileData)], { type: mimeType }), "media");
