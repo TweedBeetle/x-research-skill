@@ -73,7 +73,85 @@ interface OAuthCreds {
   accessTokenSecret: string;
 }
 
+// --- Account switch (added 2026-10-10) ---
+// Default: Christo's own account, tokens from ~/keys/X_*.txt or env. A named account reads its
+// user tokens BY PATH from ~/keys/admin/ (they can post, so they are never ambient) and never
+// falls back to the default tokens. useAccount() refuses unless GET /2/users/me answers the
+// expected username, so a post cannot go out from the wrong account.
+const ACCOUNTS: Record<string, { suffix: string; username: string }> = {
+  modelfatigue: { suffix: "MODELFATIGUE", username: "ModelFatigue" },
+};
+
+let _account: { name: string; suffix: string; username: string } | null = null;
+
+function readAdminKey(name: string): string {
+  const path = `${process.env.HOME}/keys/admin/${name}.txt`;
+  if (!existsSync(path)) throw new Error(`${path} missing; the account switch never falls back to the default tokens`);
+  const val = readFileSync(path, "utf-8").trim();
+  if (!val) throw new Error(`${path} is empty`);
+  return val;
+}
+
+export async function useAccount(name: string): Promise<string> {
+  const acct = ACCOUNTS[name.toLowerCase()];
+  if (!acct) {
+    throw new Error(`Unknown account "${name}". Known: ${Object.keys(ACCOUNTS).join(", ")}`);
+  }
+  _account = { name: name.toLowerCase(), ...acct };
+  _cachedUsername = null;
+  _cachedUserId = null;
+  const data = await apiGetOAuth(`${BASE}/users/me`);
+  const username = data.data?.username;
+  if (!username || username.toLowerCase() !== acct.username.toLowerCase()) {
+    _account = null;
+    throw new Error(
+      `Refusing: the ${name} tokens authenticate as @${username ?? "?"}, not @${acct.username}. Nothing was sent.`
+    );
+  }
+  _cachedUsername = username;
+  _cachedUserId = data.data?.id || null;
+  return username;
+}
+
+/**
+ * Pay-per-use credit balance (USD). GET /2/usage/credits refuses OAuth 1.0a user context and the
+ * stored X_BEARER_TOKEN is dead, so this mints an app-only bearer from the consumer keys
+ * (oauth2/token, client_credentials) for the one call and keeps it in memory. Added 2026-10-10.
+ */
+export async function credits(): Promise<{ total_balance: number; prepaid_balance: number; free_balance: number }> {
+  const apiKey = getEnv("X_API_KEY");
+  const apiSecret = getEnv("X_API_SECRET");
+  if (!apiKey || !apiSecret) throw new Error("X_API_KEY / X_API_SECRET missing");
+  const basic = Buffer.from(`${encodeURIComponent(apiKey)}:${encodeURIComponent(apiSecret)}`).toString("base64");
+  const tok = await fetch("https://api.x.com/oauth2/token", {
+    method: "POST",
+    headers: { Authorization: `Basic ${basic}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  if (!tok.ok) throw new Error(`oauth2/token ${tok.status}: ${(await tok.text()).slice(0, 200)}`);
+  const bearer = (await tok.json()).access_token;
+  const res = await fetch(`${BASE}/usage/credits`, { headers: { Authorization: `Bearer ${bearer}` } });
+  if (!res.ok) throw new Error(`X API ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  return (await res.json()).data;
+}
+
+export async function whoami(): Promise<{ id: string; username: string; name: string }> {
+  const data = await apiGetOAuth(`${BASE}/users/me`);
+  return data.data;
+}
+
 function getOAuthCreds(): OAuthCreds {
+  if (_account) {
+    const apiKey = getEnv("X_API_KEY");
+    const apiSecret = getEnv("X_API_SECRET");
+    if (!apiKey || !apiSecret) throw new Error("X_API_KEY / X_API_SECRET (the app's consumer keys) missing");
+    return {
+      apiKey,
+      apiSecret,
+      accessToken: readAdminKey(`X_ACCESS_TOKEN_${_account.suffix}`),
+      accessTokenSecret: readAdminKey(`X_ACCESS_TOKEN_SECRET_${_account.suffix}`),
+    };
+  }
   const apiKey = getEnv("X_API_KEY");
   const apiSecret = getEnv("X_API_SECRET");
   const accessToken = getEnv("X_ACCESS_TOKEN");

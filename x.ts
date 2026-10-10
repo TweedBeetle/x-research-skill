@@ -12,6 +12,11 @@
  *   watchlist remove <user>     Remove user from watchlist
  *   watchlist check             Check recent tweets from all watchlist accounts
  *   cache clear                 Clear search cache
+ *   whoami                      Show which account the tokens authenticate as
+ *   credits                     Pay-per-use credit balance (project-level, all accounts)
+ *
+ * Global: --account <name> (or X_ACCOUNT=<name>) posts/reads as a named account (modelfatigue);
+ *   its tokens come from ~/keys/admin/ and it refuses unless /2/users/me answers that account.
  *   post <text>                 Post a new tweet
  *   reply <tweet_id> <text>     Reply to a tweet
  *   quote <tweet_url> <text>    Quote tweet
@@ -85,6 +90,21 @@ function postCost(text: string): number {
 // --- Arg parsing ---
 
 const args = process.argv.slice(2);
+// --account <name> (or X_ACCOUNT) picks whose tokens are used; pulled out before args[0] is read
+// so it can sit anywhere on the line. See useAccount() in lib/api.ts for the refusal.
+const ACCOUNT = (() => {
+  const idx = args.indexOf("--account");
+  if (idx >= 0) {
+    const val = args[idx + 1];
+    if (!val || val.startsWith("--")) {
+      console.error("--account needs a name (known: modelfatigue)");
+      process.exit(1);
+    }
+    args.splice(idx, 2);
+    return val;
+  }
+  return process.env.X_ACCOUNT || undefined;
+})();
 const command = args[0];
 
 function getFlag(name: string): boolean {
@@ -915,6 +935,20 @@ Write/engagement commands require OAuth 1.0a creds in ~/keys/:
 // --- Main ---
 
 async function main() {
+  if (ACCOUNT) {
+    const username = await api.useAccount(ACCOUNT);
+    console.error(`Account: @${username} (verified via /2/users/me)`);
+  }
+  if (command === "credits") {
+    const c = await api.credits();
+    console.log(`Credits: $${c.total_balance.toFixed(2)} (prepaid $${c.prepaid_balance.toFixed(2)}, free $${c.free_balance.toFixed(2)})`);
+    return;
+  }
+  if (command === "whoami") {
+    const me = await api.whoami();
+    console.log(`@${me.username} (${me.name}, id ${me.id})`);
+    return;
+  }
   switch (command) {
     case "search":
     case "s":

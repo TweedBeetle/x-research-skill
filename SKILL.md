@@ -115,9 +115,11 @@ bun run x.ts tweet <tweet_id> [--json]
 
 ### Post
 
-> **X writes are routed through the browser, not this API** <!-- added: 2026-10-10 -->: the user CLAUDE.md's
-> "Social writes" rule (re-scoped by Christo 2026-10-02) keeps the API for reading. The write commands below
-> stay documented for a case he directs explicitly; otherwise send with `x-browser-post`.
+> **Which route an X write takes depends on the account** <!-- added: 2026-10-10, updated 2026-10-10 -->:
+> **@ModelFatigue writes go through this API** with `--account modelfatigue` (Christo "fine, a", 2026-10-10,
+> model-fatigue RULINGS), because X's automation rules forbid "non-API-based forms of automation, such as
+> scripting the X website". Other accounts keep the browser route (`x-browser-post`) until he rules on them;
+> the user CLAUDE.md's "Social writes" rule holds the current scope.
 
 ```bash
 bun run x.ts post "Your tweet text here"
@@ -303,6 +305,29 @@ bun run x.ts cache clear    # Clear all cached results
 ```
 
 15-minute TTL. Avoids re-fetching identical queries.
+
+## Accounts <!-- added: 2026-10-10 -->
+
+With no flag, every command uses Christo's own account (@TweedBeetle, tokens `~/keys/X_*.txt`).
+`--account <name>` (anywhere on the line) or `X_ACCOUNT=<name>` switches to a named account:
+
+| Name | Posts as | User tokens |
+|------|----------|-------------|
+| `modelfatigue` | @ModelFatigue | `~/keys/admin/X_ACCESS_TOKEN_MODELFATIGUE.txt`, `X_ACCESS_TOKEN_SECRET_MODELFATIGUE.txt` |
+
+A named account reads its tokens by path from `~/keys/admin/` (they can post, so they are never
+ambient), never falls back to the default tokens, and calls `GET /2/users/me` before the command
+runs: if the answer is not the expected username it refuses and sends nothing. Same app
+(mac-mcp-app) and the same consumer keys; the user tokens came from the PIN-based OAuth 1.0a flow
+(`~/projects/model-fatigue/channel/x-api-setup/oauth_pin.py`), consent given once in Chrome-CDP
+Profile 11 where @ModelFatigue is signed in. To add an account: run that flow as the account,
+store the two tokens under `~/keys/admin/` with its suffix, add a row to `ACCOUNTS` in `lib/api.ts`.
+
+```bash
+bun run x.ts whoami --account modelfatigue     # @ModelFatigue (Model Fatigue, id 2107179061076267008)
+bun run x.ts post "text" --account modelfatigue
+bun run x.ts credits                          # pay-per-use balance; the pool is project-level, shared by all accounts
+```
 
 ## Authentication
 
