@@ -115,13 +115,17 @@ bun run x.ts tweet <tweet_id> [--json]
 
 ### Post
 
+> **X writes are routed through the browser, not this API** <!-- added: 2026-10-10 -->: the user CLAUDE.md's
+> "Social writes" rule (re-scoped by Christo 2026-10-02) keeps the API for reading. The write commands below
+> stay documented for a case he directs explicitly; otherwise send with `x-browser-post`.
+
 ```bash
 bun run x.ts post "Your tweet text here"
 ```
 
 Posts a new tweet. Max 25,000 chars (Premium account). Requires OAuth 1.0a credentials (see below).
 
-> ⚠️ **A post that contains a URL costs $0.20 — 13x the $0.015 base** (Apr 2026 pricing). The CLI detects URLs and warns before posting. This gives the "link in the first self-reply, not the hook" pattern a second, economic motivation on top of reach: put the link in ONE self-reply so exactly one post in the thread pays the 13x penalty, while the hook stays cheap ($0.015) AND keeps its distribution (link-free main tweets reach further). Applies to `post`, `reply`, `quote`, and each `thread-post` tweet.
+> ⚠️ **A post that contains a URL costs $0.20 — 13x the $0.015 base** (Apr 2026 pricing). The CLI detects URLs and warns before posting. That is a cost reason to put a link in ONE self-reply when posting through the API, so only one post in the thread pays the 13x price. It is not a reach reason: nothing in X's published ranking code penalises a link, X staff withdrew the "link in the reply" advice in 2026, and a self-reply is seen by about an eighth of the post's viewers (`x-posting`, 2026-10-10). Applies to `post`, `reply`, `quote`, and each `thread-post` tweet.
 
 ### Reply
 
@@ -427,7 +431,7 @@ X API is pay-per-use. Every command prints its cost to stderr.
 | Resource | Cost | Notes |
 |----------|------|-------|
 | Post create | **$0.015** | a normal post/reply/quote with no URL |
-| **Post containing a URL** | **$0.20** | ⚠️ **13x** the base — isolate links to one self-reply |
+| **Post containing a URL** | **$0.20** | ⚠️ **13x** the base — a cost reason to keep links to one post; reach is a separate question (`x-posting`) |
 | Summoned reply | $0.010 | reply to someone else's post after being summoned |
 | Post read | $0.005 | read someone else's post |
 | Owned read | $0.001 | read your own post |
