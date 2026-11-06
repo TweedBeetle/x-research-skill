@@ -322,6 +322,8 @@ runs: if the answer is not the expected username it refuses and sends nothing. S
 (`~/projects/model-fatigue/channel/x-api-setup/oauth_pin.py`), consent given once in Chrome-CDP
 Profile 11 where @ModelFatigue is signed in. To add an account: run that flow as the account,
 store the two tokens under `~/keys/admin/` with its suffix, add a row to `ACCOUNTS` in `lib/api.ts`.
+If its posts will be watched for replies, also add a row to `X_ACCOUNTS` in memex
+`scripts/engagement_watch.py`: the watch refuses to register or read a post of an account it has no row for.
 
 ```bash
 bun run x.ts whoami --account modelfatigue     # @ModelFatigue (Model Fatigue, id 2107179061076267008)
