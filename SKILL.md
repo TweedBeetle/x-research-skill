@@ -273,6 +273,8 @@ bun run x.ts unbookmark <tweet_id_or_url>      # Remove a bookmark
 
 **Liked posts work the same way**: `uv run ~/.claude/scripts/x-bookmarks-sync.py --kind likes` reads x.com/TweedBeetle/likes (X keeps likes private, so only this logged-in route sees them) into `~/memex/3_Resources/X Likes/likes.md` + `likes.jsonl`. First pull 2026-09-27: 1,700 posts, liked from ~Jul 7 2026 to date, ending where scrolling stopped loading more. Whether 1,700 is X's cap on the likes tab or the true end is untested, so an older like may simply not be reachable this way. When a search of either copy comes up empty, say which copy and date range was searched: on 2026-09-27 a post Christo remembered as a bookmark turned out to be a like.
 
+**His own following list**: `uv run --no-project ~/.claude/scripts/x-following.py --pull OUT.json` (OAuth 1.0a, own account, owned reads at $0.001 each; no browser) <!-- added: 2026-11-25 -->. The browser routes above need @TweedBeetle signed in in the Chrome-CDP `Default` profile, and on 2026-11-25 that jar held no X session, so run `chrome-profiles.py --find x` before relying on them; a fresh sign-in there is his.
+
 **Auth note:** Bookmarks may require OAuth 2.0 PKCE instead of OAuth 1.0a. If you get a 403, this endpoint needs PKCE (not yet implemented). The skill tries OAuth 1.0a first since pay-per-use (Feb 2026) may have relaxed the old restriction.
 
 ### Direct Messages
