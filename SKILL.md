@@ -144,6 +144,8 @@ bun run x.ts quote <tweet_url_or_id> "Your comment"
 # alias: qt
 ```
 
+⚠️ **Quote-posting through the API needs an Enterprise plan** <!-- added: 2026-11-27, read on docs.x.com/x-api/posts/create-post that day -->: the Create Post reference says `quote_tweet_id` "requires an Enterprise plan. It is not available on self-serve (pay-per-use) tiers." So on our pay-per-use project this command is expected to be refused; a quote-post from our accounts is typed by hand in the app, like a reply to someone who has not summoned us (see "Reply-summon restriction" below).
+
 ### Delete
 
 ```bash
